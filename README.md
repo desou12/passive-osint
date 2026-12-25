@@ -166,7 +166,7 @@ npm run dev
 
 - Frontend URL: `http://localhost:5173`
 
-> **Note:** CORS in `backend/main.py` allows `http://localhost:5173` and `http://127.0.0.1:5173`. The frontend expects the backend at `http://127.0.0.1:8000`.
+> **Note:** CORS in `backend/main.py` defaults to `http://localhost:5173` and `http://127.0.0.1:5173` (override via `ALLOWED_ORIGINS`). The frontend defaults to `http://127.0.0.1:8000` (override via `VITE_API_BASE_URL`).
 
 ### 4. Useful Frontend Commands
 
@@ -178,6 +178,41 @@ Run inside `frontend/`:
 | `npm run build` | Build production bundle into `frontend/dist/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run `oxlint` checks |
+
+---
+
+## Deployment (Vercel + Render)
+
+This repository includes ready-to-use configs for deploying the backend on **Render** (`render.yaml`, `backend/requirements.txt`) and the frontend on **Vercel** (`frontend/vercel.json`, `frontend/.env.example`).
+
+### 1. Deploy the Backend on Render
+
+1. Push your repository to GitHub.
+2. In the [Render Dashboard](https://dashboard.render.com/), choose **New → Blueprint** and select this repository (Render automatically reads `render.yaml`).
+   - Alternatively, create a **Web Service** manually with:
+     - **Runtime:** Python (`PYTHON_VERSION=3.12.3`)
+     - **Build Command:** `pip install -r backend/requirements.txt`
+     - **Start Command:** `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
+     - **Health Check Path:** `/`
+3. Leave `ALLOWED_ORIGINS` blank for now (you will fill it in after Vercel gives you a URL) and deploy.
+4. Copy the generated backend URL (e.g., `https://passive-osint-backend.onrender.com`).
+
+> **Note:** On Render's free tier, the service spins down after inactivity (~30–50s cold start on the next request) and local files in `backend/evidence/` and `backend/reports/` are **ephemeral** (cleared on restart/redeploy). For persistent snapshot history and downloadable reports across restarts, upgrade to a paid plan and attach a Persistent Disk mounted at the backend evidence/report paths.
+
+### 2. Deploy the Frontend on Vercel
+
+1. In the [Vercel Dashboard](https://vercel.com/new), import this GitHub repository.
+2. Set **Root Directory** to `frontend` (Vercel automatically picks up `frontend/vercel.json`).
+3. Add the environment variable:
+   - `VITE_API_BASE_URL` = your Render backend URL (e.g., `https://passive-osint-backend.onrender.com`, with no trailing slash).
+4. Deploy and copy your Vercel URL (e.g., `https://your-app.vercel.app`).
+
+### 3. Finish CORS Configuration on Render
+
+1. In your Render backend service → **Environment**, set:
+   - `ALLOWED_ORIGINS` = `https://your-app.vercel.app` (comma-separate multiple origins; add `http://localhost:5173` if you want local dev hitting the hosted API).
+   - *(Optional)* `ALLOWED_ORIGIN_REGEX` = regex pattern if you want to allow Vercel preview deployments.
+2. Save and redeploy the Render service.
 
 ---
 
